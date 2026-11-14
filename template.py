@@ -9,7 +9,6 @@ import numpy as np
 from sklearn.metrics.pairwise import cosine_similarity
 import libfmp.c3
 
-outputPath = Path(sys.path[0] + "/Template Predictions")
 #set up correct path to Databases folder
 path = Path(sys.path[0] + "/Databases")
 
@@ -89,6 +88,7 @@ templates, chordNames = chord_templates()
 
 #parse through .json files and extract relevant chord info
 for file in chord_files:
+    
     #opening each json file and accessing the dict
     current_file = json.load(open(file, "r", encoding="utf-8"))
 
@@ -101,7 +101,6 @@ for file in chord_files:
 
     with open(outputFile, "w") as output:
 
-        count = 0
         hopLength = current_file[songName]["metadata"]["hop_length"]
         samplingRate = current_file[songName]["metadata"]["sampling_rate"]
 
@@ -125,7 +124,6 @@ for file in chord_files:
         for timestamp, chord in predictions:
                 output.write(f"{timestamp:.2f}s: {chord}\n")
 
-    
     
 output.close()
 
