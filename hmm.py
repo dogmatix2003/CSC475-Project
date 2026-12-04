@@ -35,8 +35,6 @@ for file in prediction_files:
 
     #predictions of current file
     oldPredictions = current_file.readlines()
-
-    model = hmm.CategoricalHMM(n_components=25, random_state=42)
     
     index = 0
 
@@ -53,27 +51,30 @@ for file in prediction_files:
         timestamps.append(timestamp)
         chords.append(chord)
 
-    
+
+    #getting unique chords used in current song
     unique_chords = sorted(set(chords))
 
-    #encoding chords as integers for the hmm
+    #encoding chords as integers for the hmm to smooth
     chord_to_int = {
         chord: i for i, chord in enumerate(unique_chords)
     }
-
+    #int back to chords for transforming hmm results into output
     int_to_chord = {
         i: chord for chord, i in chord_to_int.items()
     }
-
+    
+    #number of unique chords used in song
     nChords = len(unique_chords)
 
+    #list of chord ints to be processed by the hmm
     observations = np.array([[chord_to_int[chord]] for chord in chords])
 
     #setting up hmm
     model = hmm.CategoricalHMM(n_components=nChords, n_iter=100, random_state=42)
 
+    #setting initial state properties
     model.startprob_ = np.full(nChords, 1.0/nChords)
-
 
     #setting up emissions prob
     emissionProb = np.full((nChords, nChords), 0.01 / max(nChords - 1, 1))
@@ -88,9 +89,10 @@ for file in prediction_files:
 
     model.transmat_ = transitionProb
 
-    #Viterbi decoding (using the hmm)
+    #Viterbi decoding (using the hmm to smooth)
     hiddenStates = model.predict(observations)
 
+    #transforming the smoothed chord ints into chords for the output
     smoothedChords = [int_to_chord[state] for state in hiddenStates]
 
     #writing new smoothed chords to output file

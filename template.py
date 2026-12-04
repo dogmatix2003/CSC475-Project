@@ -21,6 +21,8 @@ NOTE_NAMES = [
 ]
 
 #making chord templates with 12 element vectors and assigning them to notes
+#each triad is represented as a 12-element vector with 1s at the relevant chords
+#eg: C major = [1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0]
 def chord_templates():
     
     templates = {}
@@ -45,6 +47,7 @@ def chord_templates():
         for interval in minorIntervals:
             minor[(root + interval) % 12] = 1
 
+        #adding each major/minor chord to the dict
         minorName = NOTE_NAMES[root] + "m"
         templates[minorName] = minor
         chordNames.append(minorName)
@@ -55,7 +58,8 @@ def chord_templates():
 
     return templates, chordNames
 
-
+#template recognition function that looks at all of the x vectors in a song and compares each one to the template dict,
+#choosing whichever chord returns the highest scoring template from the cosine comparison
 def template_recognition(x, templates, samplingRate, hopLength, nonChordMask):
     chordNames = list(templates.keys())
 
@@ -76,7 +80,8 @@ def template_recognition(x, templates, samplingRate, hopLength, nonChordMask):
 
         #comparing frame to all templates
         similarities = cosine_similarity(frame.reshape(1,-1), templateMatrix)[0]
-        
+
+        #getting best match, the highest scoring template in similarities
         bestMatch = np.argmax(similarities)
 
         predictions.append((timestamp, chordNames[bestMatch]))
@@ -101,6 +106,7 @@ for file in chord_files:
 
     with open(outputFile, "w") as output:
 
+        #getting hop length and sampling rate from current song
         hopLength = current_file[songName]["metadata"]["hop_length"]
         samplingRate = current_file[songName]["metadata"]["sampling_rate"]
 
@@ -110,6 +116,7 @@ for file in chord_files:
         #transposing x
         x = x.T
 
+        #making nonchord mask for very quiet vectors that are quiet enough to be considered nonchords
         nonChordMask = np.linalg.norm(x, axis=0) < 0.01
         
         #normalizing it
@@ -117,7 +124,8 @@ for file in chord_files:
         
         #then transposing it back
         x = x.T
-        
+
+        #getting template predictions for current song
         predictions = template_recognition(x, templates, samplingRate, hopLength, nonChordMask)
 
         #Writing all predictions to output file chord_template_predictions.txt
