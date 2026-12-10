@@ -58,7 +58,7 @@ def chord_templates():
 
     return templates, chordNames
 
-#template recognition function that looks at all of the x vectors in a song and compares each one to the template dict,
+#template recognition function that looks at all of the cqt x vectors in a song and compares each one to the template dict,
 #choosing whichever chord returns the highest scoring template from the cosine comparison
 def template_recognition(x, templates, samplingRate, hopLength, nonChordMask):
     chordNames = list(templates.keys())
@@ -78,7 +78,7 @@ def template_recognition(x, templates, samplingRate, hopLength, nonChordMask):
             predictions.append((timestamp,"N"))
             continue
 
-        #comparing frame to all templates
+        #comparing frame vector to all template vectors
         similarities = cosine_similarity(frame.reshape(1,-1), templateMatrix)[0]
 
         #getting best match, the highest scoring template in similarities

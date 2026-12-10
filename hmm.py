@@ -22,8 +22,6 @@ prediction_files = [file.as_posix() for file in path.rglob("*.txt") if file.is_f
 
 
 #parse through files and apply HMM smoothing to predictions
-
-#Currently just a silly very simple temp smoothing algorithm
 for file in prediction_files:
     current_file = open(file, "r")
 
@@ -76,13 +74,13 @@ for file in prediction_files:
     #setting initial state properties
     model.startprob_ = np.full(nChords, 1.0/nChords)
 
-    #setting up emissions prob
+    #setting up emissions prob, how likely to trust original predictions
     emissionProb = np.full((nChords, nChords), 0.01 / max(nChords - 1, 1))
 
     np.fill_diagonal(emissionProb, 0.99)
     model.emissionprob_ = emissionProb
 
-    #setting up transition prob
+    #setting up transition prob, how much smoothing is done
     transitionProb = np.full((nChords, nChords), 0.05 / max(nChords - 1, 1))
 
     np.fill_diagonal(transitionProb, 0.95)
