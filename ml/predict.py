@@ -36,7 +36,7 @@ def write_predictions(name, classes):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default="cnn", choices=["mlp", "cnn", "crnn"])
+    ap.add_argument("--model", default="cnn", choices=["mlp", "cnn"])
     ap.add_argument("--augment", default="none", choices=["none", "rotate", "pitch"])
     ap.add_argument("--epochs", type=int, default=10)
     ap.add_argument("--audio_dir", default=None)
@@ -59,7 +59,7 @@ if __name__ == "__main__":
     correct = total = 0
     for row, song in zip(test_rows, test):
         name = Path(row.lab_path).stem# same name as the database file
-        probs = predict_probs(model, args.model, song, mean, std, device=device)
+        probs = predict_probs(model, song, mean, std, device=device)
         np.save(prob_dir / f"{name}.npy", probs)
         pred = probs.argmax(0)
         write_predictions(name, pred)

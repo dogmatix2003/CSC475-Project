@@ -1,4 +1,4 @@
-"""Models: MLP, CNN and CRNN. All output 25 scores per frame (24 chords + N)."""
+"""Models: MLP and CNN. Both output 25 scores per frame (24 chords + N)."""
 import torch.nn as nn
 
 from ml import config
@@ -40,27 +40,8 @@ class CNN(nn.Module):
         return self.head(self.features(x))
 
 
-class CRNN(nn.Module):
-    """Convolutions + bidirectional GRU over a chunk; the GRU can learn smoothing by itself."""
-
-    def __init__(self, context=None, width=16, hidden=64):
-        super().__init__()
-        self.conv = nn.Sequential(
-            conv_block(1, width), nn.MaxPool2d((2, 1)),
-            conv_block(width, width), nn.MaxPool2d((2, 1)),
-            conv_block(width, 2 * width), nn.MaxPool2d((3, 1)))# 144 -> 12 bins, every frame kept
-        self.gru = nn.GRU(2 * width * 12, hidden, batch_first=True, bidirectional=True)
-        self.out = nn.Linear(2 * hidden, config.N_CLASSES)
-
-    def forward(self, x):# (B, 1, 144, T) -> (B, 25, T)
-        h = self.conv(x)
-        B, C, F, T = h.shape
-        h, _ = self.gru(h.permute(0, 3, 1, 2).reshape(B, T, C * F))
-        return self.out(h).permute(0, 2, 1)
-
-
-MODELS = {"mlp": MLP, "cnn": CNN, "crnn": CRNN}
-DEFAULT_WIDTH = {"mlp": 512, "cnn": 16, "crnn": 16}
+MODELS = {"mlp": MLP, "cnn": CNN}
+DEFAULT_WIDTH = {"mlp": 512, "cnn": 16}
 
 
 def build_model(name, context=config.CONTEXT, width=None):

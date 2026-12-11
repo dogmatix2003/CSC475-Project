@@ -29,12 +29,6 @@ def compute_norm(songs):
         (allc.std(axis=1, keepdims=True) + 1e-6).astype(np.float32)
 
 
-def _fit(C, n):
-    """Make a pitch-shifted CQT exactly n frames long (shifting can change it by 1)."""
-    C = np.asarray(C)
-    return C[:, :n] if C.shape[1] >= n else np.pad(C, ((0, 0), (0, n - C.shape[1])))
-
-
 #MLP / CNN: one frame + context
 class FrameDataset(Dataset):
     """One example = one frame with `context` frames on each side -> (1, 144, 2*context+1), class 0-24."""
@@ -71,37 +65,3 @@ class FrameDataset(Dataset):
         patch = self._patch(i, n, k)
         label = int(transpose_classes([self.songs[i]["classes"][n]], k)[0])# label moves with the CQT
         return torch.from_numpy(np.ascontiguousarray(patch))[None], label
-
-
-#CRNN: chunks of frames
-class ChunkDataset(Dataset):
-    """One example = `length` frames in a row -> (1, 144, length), one class per frame."""
-
-    def __init__(self, songs, mean, std, augment="none", shifts=None, length=128, chunks_per_song=20):
-        self.songs, self.mean, self.std = songs, mean, std
-        self.augment, self.L = augment, length
-        self.shifts = list(shifts) if shifts is not None else list(range(-5, 7))
-        self.index = [i for i in range(len(songs)) for _ in range(chunks_per_song)]
-
-    def __len__(self):
-        return len(self.index)
-
-    def __getitem__(self, idx):
-        s = self.songs[self.index[idx]]
-        n = len(s["classes"])
-        start = np.random.randint(0, max(1, n - self.L))# random place in the song
-        k = 0
-        if self.augment == "rotate":
-            k = int(np.random.choice(self.shifts))
-        elif self.augment == "pitch":
-            k = int(np.random.choice(list(s["cqt"].keys())))
-        src = s["cqt"][0] if (k == 0 or self.augment == "rotate") else _fit(s["cqt"][k], n)
-        x = (np.asarray(src[:, start:start + self.L]) - self.mean) / self.std
-        if self.augment == "rotate" and k:
-            x = rotate_cqt(x, k)
-        y = transpose_classes(s["classes"][start:start + self.L], k)
-        if x.shape[1] < self.L:# short song: pad to full length
-            pad = self.L - x.shape[1]
-            x = np.pad(x, ((0, 0), (0, pad)))
-            y = np.pad(y, (0, pad), constant_values=-100)# -100 = ignored by the loss
-        return torch.from_numpy(x.astype(np.float32))[None], torch.from_numpy(y.astype(np.int64))
